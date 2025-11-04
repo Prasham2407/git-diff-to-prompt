@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Git Diff → LLM Prompt Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6f8;
+      padding: 2rem;
+      color: #222;
+    }
+    h1 {
+      text-align: center;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+    input, textarea, button {
+      width: 100%;
+      margin-top: 10px;
+      font-size: 1rem;
+      border-radius: 6px;
+      padding: 10px;
+      border: 1px solid #ccc;
+    }
+    textarea {
+      resize: vertical;
+      height: 180px;
+      font-family: monospace;
+    }
+    button {
+      background-color: #0078d4;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #005ea2;
+    }
+    .section {
+      margin-top: 25px;
+    }
+    .output {
+      white-space: pre-wrap;
+      background: #f0f0f0;
+      border-radius: 8px;
+      padding: 15px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Git Diff → LLM Prompt Generator</h1>
+    
+    <div class="section">
+      <label>Enter number of commits to include:</label>
+      <input id="commitCount" type="number" min="1" placeholder="e.g. 3" />
+      <button onclick="generateGitCommand()">Generate Git Command</button>
+      <p id="gitCommandDisplay" class="output"></p>
+      <button id="copyGitCommand" style="display:none;" onclick="copyGitCommand()">📋 Copy Git Command</button>
+    </div>
+
+    <div class="section">
+      <label>Paste your Git diff output below:</label>
+      <textarea id="gitDiff" placeholder="Paste the output of your 'git log -p -<n>' command here"></textarea>
+    </div>
+
+    <div class="section">
+      <button onclick="generateFinalPrompt()">Generate Full Prompt</button>
+    </div>
+
+    <div class="section">
+      <label>Final Prompt (copy this into Continue or VS Code):</label>
+      <textarea id="finalPrompt" readonly></textarea>
+      <button id="copyFinalPrompt" style="display:none;" onclick="copyFinalPrompt()">📋 Copy Full Prompt</button>
+    </div>
+  </div>
+
+  <script>
+    const basePrompt = `
+You are an expert Frontend Developer and Technical Writer.  
+You will be given a git diff across one or more commits.  
+Analyze all changes and create a developer-friendly Markdown documentation guide — simple, detailed, and easy to replicate.
+
+The document should follow this exact structure and tone:
+- Clear title describing the feature
+- Simple explanations for what and why
+- Step-by-step actionable instructions
+- File list with reasons for edits
+- Testing guide and common fixes
+
+The output must **strictly follow this format**:
+
+---
+# <Feature Title> - Simple Guide
+
+## What This Feature Does
+- Briefly explain what the feature adds or changes
+- Describe its purpose and how it improves the project
+
+## Quick Summary
+1. Short, high-level steps of what was done (1–5 points)
+2. Focus on implementation flow
+
+## Files You’ll Work With
+\`\`\`
+<list all modified files with short reason, like>
+src/app/header/header.component.ts        ← Added theme toggle logic
+src/styles/_custom_variables.scss         ← Added new CSS variables
+src/index.html                            ← Added theme preference logic
+\`\`\`
+
+## Step-by-Step Instructions
+### Step 1: Explain the first key change
+- Describe the purpose and what it accomplishes
+- Include a small relevant code snippet if helpful
+
+### Step 2: Continue for each important step
+- Explain logic or styling changes in simple language along with example taken either from changes itself
+- Mention dependencies or Angular concepts if any
+
+### Step 3: Configuration or Integration
+- Describe if any changes are needed in angular.json, bootstrap files, or services
+
+## Testing - How to Verify It Works
+1. Run the app and check UI/behavioral changes
+2. Mention exact areas to look for verification (e.g., theme toggle, search bar, layout)
+3. Include console/network or visual checks if applicable
+
+## Common Issues and Quick Fixes
+- Problem: <symptom>
+  **Fix**: <quick solution>
+- Problem: <symptom>
+  **Fix**: <quick solution>
+
+## That’s It!
+- Summarize final outcome in 2 lines
+- Reinforce how this can be reused in other projects
+---
+
+Make sure every section is present and no placeholder text remains.  
+Use simple, human language that even a junior developer can follow.  
+If a section doesn’t apply, write “Not applicable”.
+
+**Git Diff:**  
+\`\`\`
+{{DIFF_CONTENT}}
+\`\`\`
+`;
+
+    function generateGitCommand() {
+      const n = document.getElementById("commitCount").value;
+      if (!n || n < 1) {
+        alert("Please enter a valid number of commits.");
+        return;
+      }
+      const command = `git log -p -${n}`;
+      document.getElementById("gitCommandDisplay").textContent = command;
+      document.getElementById("copyGitCommand").style.display = "inline-block";
+    }
+
+    function copyGitCommand() {
+      const command = document.getElementById("gitCommandDisplay").textContent;
+      navigator.clipboard.writeText(command);
+      alert("Git command copied to clipboard!");
+    }
+
+    function generateFinalPrompt() {
+      const diff = document.getElementById("gitDiff").value.trim();
+      if (!diff) {
+        alert("Please paste your git diff first.");
+        return;
+      }
+      const fullPrompt = basePrompt.replace("{{DIFF_CONTENT}}", diff);
+      document.getElementById("finalPrompt").value = fullPrompt.trim();
+      document.getElementById("copyFinalPrompt").style.display = "inline-block";
+    }
+
+    function copyFinalPrompt() {
+      const promptText = document.getElementById("finalPrompt").value;
+      navigator.clipboard.writeText(promptText);
+      alert("Full prompt copied to clipboard!");
+    }
+  </script>
+</body>
+</html>
